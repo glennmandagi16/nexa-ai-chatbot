@@ -898,6 +898,15 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
             if get_assistant_store().get_conversation(user_id, raw_conv_id) is None:
                 return jsonify({"error": "Conversation not found."}), 404
             conversation_id = raw_conv_id
+        else:
+            # Automatically create a persistent conversation on the first exchange
+            new_conv = get_assistant_store().create_conversation(
+                user_id=user_id,
+                title=latest_user_msg or "New Conversation",
+                model=chosen_model,
+                system_prompt=system_prompt if system_prompt != app.config["SYSTEM_PROMPT"] else None,
+            )
+            conversation_id = new_conv["id"]
 
         raw_doc_ids = payload.get("document_ids")
         document_ids: list[int] | None = None

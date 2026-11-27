@@ -800,6 +800,10 @@
           statsEl.classList.remove("is-live");
           statsEl.textContent = formatStatsText(data.stats) || `${((performance.now() - startedAt) / 1000).toFixed(2)}s`;
         }
+        if (data.conversation_id) {
+          activeConversationId = data.conversation_id;
+          loadConversations();
+        }
         renderSources(sourcesEl, data.sources);
         return fullText;
       }
