@@ -9,3 +9,6 @@ __pycache__/
 htmlcov/
 instance/
 *.db
+
+.vercel
+.env*
