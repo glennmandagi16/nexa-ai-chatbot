@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In &middot; Nexa AI v{{ app_version }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="auth-body">
+  <main class="auth-shell">
+    <section class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1>Nexa AI <span class="version-badge">v{{ app_version }}</span></h1>
+          <p class="auth-subtitle">Sign in to start chatting with your local Ollama models</p>
+        </div>
+      </div>
+
+      {% if error %}
+      <div class="auth-alert" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form class="auth-form" method="post" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}" />
+        {% endif %}
+
+        <div class="form-field">
+          <label for="identifier">Username or Email</label>
+          <input
+            id="identifier"
+            name="identifier"
+            type="text"
+            autocomplete="username"
+            value="{{ identifier | default('') }}"
+            placeholder="e.g. alex or alex@example.com"
+            required
+            autofocus
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            required
+          />
+        </div>
+
+        <button class="btn btn-primary auth-submit" type="submit">Sign In</button>
+      </form>
+
+      <p class="auth-footer">
+        Don't have an account?
+        <a href="{{ url_for('register') }}">Create one</a>
+      </p>
+    </section>
+  </main>
+</body>
+</html>

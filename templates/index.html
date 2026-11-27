@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexa AI Chatbot v{{ app_version }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body
+  data-default-model="{{ default_model }}"
+  data-default-system-prompt="{{ default_system_prompt }}"
+  data-app-version="{{ app_version }}"
+>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Nexa AI</h1>
+          <span class="version-badge">v{{ app_version }}</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-ghost" title="Personal Assistant Dashboard">
+          Dashboard
+        </a>
+
+        <button id="sidebar-toggle-btn" class="btn btn-ghost" type="button" title="Toggle chat history sidebar">
+          History
+        </button>
+
+        <button
+          id="status-pill"
+          class="status-pill status-checking"
+          type="button"
+          title="Click to refresh Ollama connection"
+        >
+          <span class="status-dot"></span>
+          <span id="status-text">Checking Ollama...</span>
+        </button>
+
+        <div class="model-picker">
+          <label for="model-select" class="sr-only">Ollama Model</label>
+          <select id="model-select" aria-label="Select Ollama model">
+            <option value="{{ default_model }}">{{ default_model }}</option>
+          </select>
+        </div>
+
+        <button id="manage-models-btn" class="btn btn-ghost" type="button">
+          Models
+        </button>
+
+        <button id="rag-btn" class="btn btn-ghost" type="button" title="View RAG index status & vector search">
+          RAG Knowledge
+        </button>
+
+        <button id="compare-toggle-btn" class="btn btn-ghost" type="button" aria-pressed="false">
+          Compare
+        </button>
+
+        <button id="stream-toggle-btn" class="btn btn-ghost btn-active" type="button" aria-pressed="true" title="Toggle token-by-token streaming responses">
+          Stream: ON
+        </button>
+
+        <button id="toggle-system-btn" class="btn btn-ghost" type="button" aria-expanded="false" aria-controls="system-panel">
+          System Prompt
+        </button>
+
+        <button id="new-chat-btn" class="btn btn-secondary" type="button">
+          New Chat
+        </button>
+
+        {% if current_user %}
+        <div class="user-menu">
+          <span class="user-badge" title="{{ current_user.email }}">@{{ current_user.username }}</span>
+          <form action="{{ url_for('logout') }}" method="post" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button id="logout-btn" class="btn btn-ghost" type="submit">Sign Out</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </header>
+
+    <section id="compare-bar" class="compare-bar" hidden>
+      <div class="compare-bar-inner">
+        <span class="compare-label">Compare Models:</span>
+        <div id="compare-models-list" class="compare-models-list"></div>
+      </div>
+    </section>
+
+    <section id="system-panel" class="system-panel" hidden>
+      <div class="system-panel-inner">
+        <div class="system-panel-header">
+          <label for="system-prompt-input">System Prompt</label>
+          <button id="reset-system-btn" class="btn-link" type="button">Reset default</button>
+        </div>
+        <textarea
+          id="system-prompt-input"
+          rows="2"
+          placeholder="Optional instructions that guide the assistant's behavior..."
+        >{{ default_system_prompt }}</textarea>
+      </div>
+    </section>
+
+    <div class="chat-layout-sidebar">
+      <aside id="chat-sidebar" class="chat-sidebar">
+        <div class="chat-sidebar-header">
+          <h3>Chat History</h3>
+          <button id="sidebar-new-btn" class="btn btn-secondary btn-sm" type="button">+ New</button>
+        </div>
+        <div id="chat-history-list" class="chat-history-list"></div>
+      </aside>
+
+      <div class="chat-main-area">
+        <main id="chat-container" class="chat-container">
+          <div id="chat-messages" class="chat-messages" aria-live="polite">
+            <section id="welcome-state" class="welcome-state">
+              <div class="welcome-badge">AI Personal Assistant v{{ app_version }} &middot; Flask + Ollama</div>
+              <h2>What can I help you build today?</h2>
+              <p>
+                Nexa is your AI Personal Assistant. Switch between past chats in <strong>History</strong>, track to-dos in the <strong>Dashboard</strong>, and run grounded document Q&A with local LLMs.
+              </p>
+
+              <div id="offline-hint" class="offline-hint" hidden>
+                <strong>Ollama is currently unreachable.</strong>
+                <span>Start Ollama with <code>ollama serve</code> and pull a model such as <code>ollama pull {{ default_model }}</code>, then click the status pill to retry.</span>
+              </div>
+
+              <div class="starter-grid">
+                <button type="button" class="prompt-chip" data-prompt="What tasks do I currently have scheduled?">
+                  Review my open tasks
+                </button>
+                <button type="button" class="prompt-chip" data-prompt="Draft a clean summary of my pinned notes and recent to-dos.">
+                  Summarize personal notes &amp; to-dos
+                </button>
+                <button type="button" class="prompt-chip" data-prompt="Explain how Flask handles HTTP requests and responses in 5 clear bullet points.">
+                  Explain how Flask handles HTTP requests
+                </button>
+                <button type="button" class="prompt-chip" data-prompt="Give me 3 concise tips to improve SQL query performance.">
+                  3 tips for SQL performance
+                </button>
+              </div>
+            </section>
+          </div>
+          <button id="scroll-bottom-btn" class="scroll-bottom-btn" type="button" hidden aria-label="Jump to latest message">
+            &darr; Latest
+          </button>
+        </main>
+
+        <footer class="composer-area">
+          <div id="docs-toolbar" class="docs-toolbar" hidden>
+            <div class="docs-toolbar-header">
+              <span class="docs-toolbar-label">Uploaded Documents (checked = active for Q&amp;A):</span>
+              <span id="doc-upload-status" class="doc-upload-status" hidden></span>
+            </div>
+            <div id="active-docs-list" class="active-docs-list"></div>
+          </div>
+
+          <form id="chat-form" class="composer-form">
+            <input
+              id="doc-file-input"
+              type="file"
+              accept=".pdf,.txt,.md,.csv,.json,.py,.log"
+              hidden
+            />
+            <button
+              id="attach-doc-btn"
+              class="btn btn-ghost attach-doc-btn"
+              type="button"
+              title="Upload PDF or text document (.pdf, .txt, .md, .csv, .json, .py)"
+              aria-label="Upload PDF or document"
+            >
+              + PDF
+            </button>
+            <textarea
+              id="prompt-input"
+              rows="1"
+              placeholder="Message Nexa or ask about your tasks, notes, or uploaded docs... (Enter to send)"
+              aria-label="Chat message"
+              required
+            ></textarea>
+            <div class="composer-actions">
+              <button id="send-btn" class="btn btn-primary" type="submit" aria-label="Send message">
+                Send
+              </button>
+              <button id="stop-btn" class="btn btn-danger" type="button" hidden aria-label="Stop generation">
+                Stop
+              </button>
+            </div>
+          </form>
+          <p class="composer-hint">Nexa AI Personal Assistant v{{ app_version }} &middot; Local Ollama &middot; Personal context enabled.</p>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Models Modal -->
+  <div id="models-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="models-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="models-modal-title">Manage AI Models</h2>
+          <p class="modal-subtitle">Switch your default model or pull additional Ollama models.</p>
+        </div>
+        <button id="close-models-modal-btn" class="btn btn-ghost" type="button" aria-label="Close modal">
+          Close
+        </button>
+      </div>
+
+      <form id="pull-model-form" class="pull-form">
+        <input
+          id="pull-model-input"
+          type="text"
+          placeholder="Pull any Ollama model tag (e.g. qwen2.5:3b, mistral, gemma2:2b)"
+          aria-label="Model name to pull"
+          required
+        />
+        <button id="pull-model-btn" class="btn btn-primary" type="submit">Pull Model</button>
+      </form>
+
+      <div id="pull-status" class="pull-status" hidden>
+        <div class="pull-status-top">
+          <span id="pull-status-text">Preparing download...</span>
+          <span id="pull-status-pct"></span>
+        </div>
+        <div class="pull-progress-track">
+          <div id="pull-progress-bar" class="pull-progress-bar"></div>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <h3>Installed Locally</h3>
+        <div id="installed-models-list" class="models-list"></div>
+      </div>
+
+      <div class="modal-section">
+        <h3>Popular Ollama Models</h3>
+        <div id="recommended-models-list" class="models-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAG Knowledge Modal -->
+  <div id="rag-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="rag-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="rag-modal-title">Retrieval-Augmented Generation (RAG)</h2>
+          <p class="modal-subtitle">Hybrid retrieval combining dense vector similarity with BM25 lexical keyword search.</p>
+        </div>
+        <button id="close-rag-modal-btn" class="btn btn-ghost" type="button" aria-label="Close modal">
+          Close
+        </button>
+      </div>
+
+      <div class="rag-stats-card">
+        <div class="rag-stat-col">
+          <span class="rag-stat-num" id="rag-stat-docs">0</span>
+          <span class="rag-stat-label">Documents</span>
+        </div>
+        <div class="rag-stat-col">
+          <span class="rag-stat-num" id="rag-stat-chunks">0</span>
+          <span class="rag-stat-label">Total Chunks</span>
+        </div>
+        <div class="rag-stat-col">
+          <span class="rag-stat-num" id="rag-stat-embedded">0</span>
+          <span class="rag-stat-label">Vector Embedded</span>
+        </div>
+      </div>
+
+      <div class="rag-actions-row">
+        <span class="rag-model-badge">Embedding Model: <code id="rag-embed-model-name">all-minilm</code></span>
+        <button id="rag-reindex-btn" class="btn btn-secondary" type="button">Generate Vector Embeddings</button>
+      </div>
+      <div id="rag-action-status" class="rag-action-status" hidden></div>
+
+      <div class="modal-section">
+        <h3>Test Hybrid Document Search</h3>
+        <form id="rag-search-form" class="pull-form">
+          <input
+            id="rag-search-input"
+            type="text"
+            placeholder="Search knowledge base (e.g. revenue, database schema, policies)..."
+            aria-label="Search query"
+            required
+          />
+          <button class="btn btn-primary" type="submit">Search</button>
+        </form>
+        <div id="rag-search-results" class="rag-search-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+</body>
+</html>

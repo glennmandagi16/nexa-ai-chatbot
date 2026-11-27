@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard &middot; Nexa AI Personal Assistant v{{ app_version }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="dashboard-body" data-app-version="{{ app_version }}">
+  <div class="dashboard-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Nexa AI Assistant</h1>
+          <span class="version-badge">v{{ app_version }}</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">
+          &larr; Chat Interface
+        </a>
+
+        {% if current_user %}
+        <div class="user-menu">
+          <span class="user-badge" title="{{ current_user.email }}">@{{ current_user.username }}</span>
+          <form action="{{ url_for('logout') }}" method="post" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button id="logout-btn" class="btn btn-ghost" type="submit">Sign Out</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="dashboard-content">
+      <!-- Top Stat Cards -->
+      <section class="dash-stats-grid">
+        <div class="dash-stat-card">
+          <div class="dash-stat-val" id="stat-convs">-</div>
+          <div class="dash-stat-name">Conversations</div>
+        </div>
+        <div class="dash-stat-card">
+          <div class="dash-stat-val" id="stat-msgs">-</div>
+          <div class="dash-stat-name">Messages Sent</div>
+        </div>
+        <div class="dash-stat-card">
+          <div class="dash-stat-val" id="stat-tasks-open">-</div>
+          <div class="dash-stat-name">Open Tasks</div>
+        </div>
+        <div class="dash-stat-card">
+          <div class="dash-stat-val" id="stat-docs">-</div>
+          <div class="dash-stat-name">Indexed Documents</div>
+        </div>
+        <div class="dash-stat-card">
+          <div class="dash-stat-val" id="stat-embedded-chunks">-</div>
+          <div class="dash-stat-name">Vector Chunks</div>
+        </div>
+      </section>
+
+      <!-- Main Assistant Grid -->
+      <div class="dash-main-grid">
+        <!-- Left: Tasks Widget -->
+        <section class="dash-widget">
+          <div class="dash-widget-header">
+            <div>
+              <h2>Personal Tasks</h2>
+              <p class="modal-subtitle">AI Assistant uses your active tasks for contextual suggestions.</p>
+            </div>
+          </div>
+
+          <form id="new-task-form" class="dash-inline-form">
+            <input
+              id="new-task-title"
+              type="text"
+              placeholder="Add a new task..."
+              required
+            />
+            <input
+              id="new-task-due"
+              type="date"
+              title="Due date"
+            />
+            <select id="new-task-priority" title="Priority">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+            <button class="btn btn-primary" type="submit">Add</button>
+          </form>
+
+          <div id="tasks-list" class="dash-items-list">
+            <p class="modal-subtitle">Loading tasks...</p>
+          </div>
+        </section>
+
+        <!-- Right: Notes Widget -->
+        <section class="dash-widget">
+          <div class="dash-widget-header">
+            <div>
+              <h2>Personal Notes</h2>
+              <p class="modal-subtitle">Pinned notes are automatically provided to Nexa as background context.</p>
+            </div>
+          </div>
+
+          <form id="new-note-form" class="dash-note-form">
+            <input
+              id="new-note-title"
+              type="text"
+              placeholder="Note title..."
+              required
+            />
+            <textarea
+              id="new-note-content"
+              rows="3"
+              placeholder="Write personal instructions, preferences, or project details..."
+              required
+            ></textarea>
+            <div class="dash-form-row">
+              <label class="dash-checkbox-label">
+                <input id="new-note-pinned" type="checkbox" />
+                <span>Pin for AI Context</span>
+              </label>
+              <button class="btn btn-primary" type="submit">Save Note</button>
+            </div>
+          </form>
+
+          <div id="notes-list" class="dash-items-list">
+            <p class="modal-subtitle">Loading notes...</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom: Recent Conversations & Document Hub -->
+      <div class="dash-bottom-grid">
+        <section class="dash-widget">
+          <div class="dash-widget-header">
+            <h2>Recent Conversations</h2>
+          </div>
+          <div id="dash-convs-list" class="dash-convs-table">
+            <p class="modal-subtitle">Loading history...</p>
+          </div>
+        </section>
+
+        <section class="dash-widget">
+          <div class="dash-widget-header">
+            <h2>RAG Knowledge Base</h2>
+          </div>
+          <div id="dash-docs-list" class="dash-docs-table">
+            <p class="modal-subtitle">Loading documents...</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
