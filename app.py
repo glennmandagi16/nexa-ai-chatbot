@@ -189,7 +189,13 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     load_dotenv()
 
     app = Flask(__name__)
-    default_db_path = os.path.join(app.instance_path, "nexa.db")
+    import tempfile
+
+    default_db_path = (
+        os.path.join(tempfile.gettempdir(), "nexa.db")
+        if os.getenv("VERCEL")
+        else os.path.join(app.instance_path, "nexa.db")
+    )
     secret_key = (
         os.getenv("SECRET_KEY")
         or os.getenv("FLASK_SECRET_KEY")
