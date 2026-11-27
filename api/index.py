@@ -15,4 +15,6 @@ import tempfile
 if os.getenv("VERCEL") and not os.getenv("DATABASE_PATH"):
     os.environ["DATABASE_PATH"] = os.path.join(tempfile.gettempdir(), "nexa.db")
 
-from app import app
+from app import app as application
+
+app = application
