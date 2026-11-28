@@ -890,6 +890,23 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
 
         user_id = int(g.current_user["id"])
 
+        model = payload.get("model")
+        if model is not None and not isinstance(model, str):
+            return jsonify({"error": "'model' must be a string."}), 400
+        default_model = get_effective_default_model()
+        chosen_model = (model or default_model).strip() or default_model
+
+        system_prompt = payload.get("system_prompt")
+        if system_prompt is None:
+            system_prompt = app.config["SYSTEM_PROMPT"]
+        elif not isinstance(system_prompt, str):
+            return jsonify({"error": "'system_prompt' must be a string."}), 400
+
+        latest_user_msg = next(
+            (m["content"] for m in reversed(messages) if m["role"] == "user"),
+            "",
+        )
+
         raw_conv_id = payload.get("conversation_id")
         conversation_id: int | None = None
         if raw_conv_id is not None:
@@ -916,23 +933,6 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
             ):
                 return jsonify({"error": "'document_ids' must be a list of integers."}), 400
             document_ids = raw_doc_ids
-
-        model = payload.get("model")
-        if model is not None and not isinstance(model, str):
-            return jsonify({"error": "'model' must be a string."}), 400
-        default_model = get_effective_default_model()
-        chosen_model = (model or default_model).strip() or default_model
-
-        system_prompt = payload.get("system_prompt")
-        if system_prompt is None:
-            system_prompt = app.config["SYSTEM_PROMPT"]
-        elif not isinstance(system_prompt, str):
-            return jsonify({"error": "'system_prompt' must be a string."}), 400
-
-        latest_user_msg = next(
-            (m["content"] for m in reversed(messages) if m["role"] == "user"),
-            "",
-        )
 
         has_system = any(m["role"] == "system" for m in messages)
         if system_prompt.strip() and not has_system:
